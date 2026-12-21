@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { init } from "../server/seed.ts";
 import { action, catalog, search } from "../src/model.ts";
 import { sync } from "../server/sync.ts";
-import { handle } from "../api/site.ts";
+import { handle } from "../server/site.ts";
 test("제목 · 띄어쓰기 · 차시 범위 · 쪽수 · 복수 과목", () => {
   const d = init();
   assert.equal(catalog(d).apps.length, 0);
@@ -150,3 +150,4 @@ test("공개 API는 초안을 숨기고 관리 API는 로그인을 요구함", a
     s.close();
   }
 });
+

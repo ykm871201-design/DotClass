@@ -4,7 +4,7 @@
   "description": "초등 수업 앱 자료실",
   "scripts": {
     "test": "node --test tests/*.test.ts",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && esbuild server/site.ts --bundle --platform=node --format=esm --target=node24 --outfile=api/site.js",
     "start": "node start.ts",
     "preview": "node bundle.ts",
     "dev": "npm run build && node start.ts",
@@ -29,7 +29,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "esbuild": "0.25.12"
   },
   "private": true,
   "engines": {

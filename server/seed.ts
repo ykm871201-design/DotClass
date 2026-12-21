@@ -15,6 +15,7 @@ const firstRelease = new Set([
   "class-mate",
   "school-save",
   "YTcutter",
+  "wordmon",
 ]);
 export function initialRelease() {
   const d = init();
@@ -63,7 +64,7 @@ const extra: Record<string, string[]> = {
     "수업방을 만들고 그림 주제와 댓글 쓰기 약속을 정하세요.",
     "친구의 그림에 어떤 느낌이 담겨 있나요?",
   ],
-  wordmon: ["wordmon-ykm5", "몬스터를 모으며 알파벳과 영어 단어를 익혀요."],
+  wordmon: ["wordmon-kappa", "몬스터를 모으며 알파벳과 영어 단어를 익혀요."],
 };
 export function init(): Data {
   const order = [
@@ -93,7 +94,7 @@ export function init(): Data {
     items: apps.map((a) => {
       const e = extra[a.key],
         web = a.platform === "웹",
-        verified = a.key !== "wordmon" && a.status !== "excluded";
+        verified = a.status !== "excluded";
       const url = web
         ? e
           ? "https://" + e[0] + ".vercel.app"
@@ -144,3 +145,4 @@ export function init(): Data {
     }),
   };
 }
+

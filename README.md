@@ -47,8 +47,8 @@
 
 React와 TypeScript 화면을 Vite로 빌드하고 Vercel 함수로 관리 API를 제공합니다. 정적 미리보기와 서버 화면을 하나의 소스에서 만들기 위해 이 구성을 사용했습니다. 인증은 GitHub OAuth를 직접 사용합니다. 서버는 GitHub 사용자 ID 298563667만 관리자로 허용합니다.
 
-1. Supabase 프로젝트에서 **SQL Editor**에 `supabase.sql`을 실행합니다. 별도 앱을 설치하지 않습니다. 단일 관리자용으로 전체 자료를 버전이 있는 JSONB 행 하나에 저장합니다. 익명 사용자와 로그인 클라이언트의 테이블 접근은 막고 서버만 읽고 씁니다.
-2. 홈페이지 전용 비공개 저장소에 소스를 올리고 Vercel에서 가져옵니다. ZIP에는 로컬 실행을 위한 dist가 포함되어 있으나 Git에는 포함하지 않습니다. 기존 수업 앱 저장소는 옮길 필요가 없습니다. Node.js 24 이상, 빌드 명령 `npm run build`, 출력 폴더 `dist`를 사용합니다. api/site.ts도 함께 배포해야 합니다.
+1. Supabase 프로젝트에서 **SQL Editor**에 `supabase.sql`을 실행합니다. 별도 앱을 설치하지 않습니다. 단일 관리자용으로 전체 자료를 버전이 있는 JSONB 행 하나에 저장합니다. 익명 사용자와 로그인 클라이언트의 테이블 접근은 막고 도트 교실 전용 함수만 읽고 씁니다. 초기화 SQL은 한 번만 실행하고, 결과로 나오는 전용 키 두 개는 바로 Vercel 운영 환경 변수에 보관합니다.
+2. 홈페이지 전용 비공개 저장소에 소스를 올리고 Vercel에서 가져옵니다. ZIP에는 로컬 실행을 위한 dist가 포함되어 있으나 Git에는 포함하지 않습니다. 기존 수업 앱 저장소는 옮길 필요가 없습니다. Node.js 24 이상, 빌드 명령 `npm run build`, 출력 폴더 `dist`를 사용합니다. api/site.js도 함께 배포해야 합니다.
 3. 고정 도메인을 정하고 GitHub 계정의 Settings → Developer settings → OAuth Apps에서 앱을 만듭니다. 홈페이지 주소에 운영 도메인을, Authorization callback URL에 `https://내도메인/api/site?op=callback`을 입력합니다.
 4. Vercel 프로젝트의 서버 환경 변수에 아래 값을 설정하고 다시 배포합니다. 키는 브라우저에 노출되는 접두사를 붙이지 말고 저장소에 커밋하지 마세요.
 
@@ -57,12 +57,12 @@ React와 TypeScript 화면을 Vite로 빌드하고 Vercel 함수로 관리 API�
 | SITE_URL | https로 시작하는 배포 주소. 마지막 슬래시 제외 |
 | SESSION_SECRET | 별도로 만든 임의의 긴 문자열. 32자 이상 |
 | GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET | GitHub OAuth 앱의 ID와 비밀키 |
-| SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY | Supabase 프로젝트 주소와 서버 전용 service_role 키 |
+| SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, DOTCLASS_DB_KEY | Supabase 프로젝트 주소와 공개 키, SQL 실행 시 발급된 전용 비밀키 |
 | GH_READ_TOKEN | 선택 항목. 공개 저장소 조회 한도 부족 시 서버에서만 사용 |
 
 5. 운영 주소의 톱니바퀴로 로그인합니다. 관리 화면에서 자료를 검토하고 공개하세요. 로컬에서 이미 작업한 경우 설정·백업에서 JSON으로 옮길 수 있습니다. **복원은 전체 자료와 공개 여부까지 교체합니다.** 먼저 현재 자료를 백업하세요. 시크릿 창에서 공개한 앱만 보이는지 확인합니다.
 
-로컬 시드는 초안으로 시작합니다. 운영 서버의 최초 공개 목록은 실행 주소를 확인한 수업 앱 6개와 교사용 도구 4개입니다. 워드몬은 검토 대기, Macro Switch는 제외 상태로 남습니다. Supabase 환경변수가 모두 비어 있으면 최초 목록을 읽기 전용으로 표시합니다. 설정 후에는 저장된 공개 상태를 우선합니다. 운영 중에는 두 변수를 제거하지 마세요. 공개 주소와 비밀키가 필요한 실제 GitHub 로그인 및 Supabase 운영 저장은 배포 후 확인할 항목입니다. 학생 정보는 이 사이트에 입력하지 않습니다. 이미지에는 외부 공개 HTTPS 주소만 사용합니다. 대용량 콘텐츠나 여러 관리자가 필요한 규모로 확장할 때는 JSONB를 분리하고 서버 함수의 요청 크기·시간 한도를 검토하세요.
+로컬 시드는 초안으로 시작합니다. 운영 서버의 최초 공개 목록은 실행 주소를 확인한 수업 앱 7개와 교사용 도구 4개입니다. Macro Switch는 제외 상태로 남습니다. Supabase 환경변수가 모두 비어 있으면 최초 목록을 읽기 전용으로 표시합니다. 설정 후에는 저장된 공개 상태를 우선합니다. 운영 중에는 저장소 관련 변수를 제거하지 마세요. 공개 주소와 비밀키가 필요한 실제 GitHub 로그인 및 Supabase 운영 저장은 배포 후 확인할 항목입니다. 학생 정보는 이 사이트에 입력하지 않습니다. 이미지에는 외부 공개 HTTPS 주소만 사용합니다. 대용량 콘텐츠나 여러 관리자가 필요한 규모로 확장할 때는 JSONB를 분리하고 서버 함수의 요청 크기·시간 한도를 검토하세요.
 
 ## 개발과 검증
 
@@ -72,5 +72,7 @@ React와 TypeScript 화면을 Vite로 빌드하고 Vercel 함수로 관리 API�
 - `npm test`로 검색·다중 판본·승인·중복 동기화·권한 검사
 - Chrome 설치 후 `npm run test:browser`로 390·820·1440px의 화면과 독립 방문자 세션 검사
 
-서버에서는 apps.seed.json을 server/seed.ts에서 읽어 초기 상태를 만듭니다. src/model.ts는 앱·활용 정보와 교과서를 연결하고, src/art.tsx는 픽셀 그래픽을 그립니다. GitHub 수집은 server/sync.ts, 서버 인증과 저장은 api/site.ts, 화면은 src/main.tsx와 src/manager.tsx에 있습니다. 원본 저장소를 변경하는 API는 사용하지 않습니다. 글꼴과 라이브러리 사용 조건은 THIRD-PARTY.txt에 있습니다.
+서버에서는 apps.seed.json을 server/seed.ts에서 읽어 초기 상태를 만듭니다. src/model.ts는 앱·활용 정보와 교과서를 연결하고, src/art.tsx는 픽셀 그래픽을 그립니다. GitHub 수집은 server/sync.ts, 서버 인증과 저장은 server/site.ts, 화면은 src/main.tsx와 src/manager.tsx에 있습니다. 원본 저장소를 변경하는 API는 사용하지 않습니다. 글꼴과 라이브러리 사용 조건은 THIRD-PARTY.txt에 있습니다.
+
+
 

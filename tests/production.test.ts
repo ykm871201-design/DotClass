@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { handle } from "../api/site.ts";
+import { handle } from "../server/site.ts";
 import { action } from "../src/model.ts";
 
 test("운영 서버 모의 연동 · 계정 제한, 저장, 공개 필드, 중복 수정 차단", async () => {
@@ -17,7 +17,8 @@ test("운영 서버 모의 연동 · 계정 제한, 저장, 공개 필드, 중�
     GITHUB_CLIENT_ID: "test",
     GITHUB_CLIENT_SECRET: "test",
     SUPABASE_URL: "https://example.invalid",
-    SUPABASE_SERVICE_ROLE_KEY: "test",
+    SUPABASE_PUBLISHABLE_KEY: "test",
+    DOTCLASS_DB_KEY: "test-secret",
   });
   let id = 1,
     db: any = { payload: null, revision: 0 };
@@ -26,12 +27,15 @@ test("운영 서버 모의 연동 · 계정 제한, 저장, 공개 필드, 중�
     if (t.includes("/access_token"))
       return Response.json({ access_token: "test" });
     if (t === "https://api.github.com/user") return Response.json({ id });
-    if (t.startsWith("https://example.invalid/rest/v1/classroom")) {
-      if (opts?.method === "PATCH") {
-        if (!t.endsWith("revision=eq." + db.revision)) return Response.json([]);
-        db = JSON.parse(String(opts.body));
+    if (t === "https://example.invalid/rest/v1/rpc/dotclass_v1_store") {
+      const { p_key, p_revision, p_next } = JSON.parse(String(opts?.body));
+      assert.equal(p_key, "test-secret");
+      if (p_next) {
+        if (p_revision !== db.revision)
+          return Response.json({ conflict: true });
+        db = { revision: p_revision + 1, payload: p_next };
       }
-      return Response.json([db]);
+      return Response.json(db);
     }
     throw Error("예상하지 않은 주소");
   };
@@ -53,7 +57,7 @@ test("운영 서버 모의 연동 · 계정 제한, 저장, 공개 필드, 중�
     const data = await (
       await request(url + "admin", { headers: { cookie } })
     ).json();
-    assert.equal(data.items.filter((i: any) => i.live).length, 10);
+    assert.equal(data.items.filter((i: any) => i.live).length, 11);
     action(data, data.items[0].draft, "hide");
     const save = () =>
       request(url + "save", {
@@ -64,10 +68,10 @@ test("운영 서버 모의 연동 · 계정 제한, 저장, 공개 필드, 중�
     assert.equal((await save()).status, 200);
     assert.equal((await save()).status, 400);
     const catalog = await (await request(url + "catalog")).json();
-    assert.equal(catalog.data.apps.length, 9);
+    assert.equal(catalog.data.apps.length, 10);
     assert.ok(
       !catalog.data.apps.some(
-        (a: any) => a.key === "wordmon" || a.key === "nopim",
+        (a: any) => a.key === "autohotpoe2" || a.key === "nopim",
       ),
     );
     assert.ok(!JSON.stringify(catalog).includes("Macro Switch"));

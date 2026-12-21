@@ -34,35 +34,46 @@ async function storage(local: boolean, write?: Data): Promise<Data> {
     renameSync(file + ".tmp", file);
     return write;
   }
-  const key = env.SUPABASE_SERVICE_ROLE_KEY!;
-  if (!env.SUPABASE_URL && !key && !write) return initialRelease();
-  if (!env.SUPABASE_URL || !key) throw Error("Supabase 설정이 필요합니다.");
-  const url = env.SUPABASE_URL + "/rest/v1/classroom?id=eq.1";
+  const key = env.SUPABASE_PUBLISHABLE_KEY;
+  const secret = env.DOTCLASS_DB_KEY;
+  if (!env.SUPABASE_URL && !key && !secret && !write) return initialRelease();
+  if (!env.SUPABASE_URL || !key || !secret)
+    throw Error("Supabase 설정이 필요합니다.");
+  const url =
+    env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/dotclass_v1_store";
   const headers = {
     apikey: key,
-    Authorization: "Bearer " + key,
     "Content-Type": "application/json",
-    Prefer: "return=representation",
   };
-  if (!write) {
-    const r = await fetch(url, { headers });
-    if (!r.ok) throw Error("자료실 조회 실패");
-    const row = (await r.json())[0];
-    if (!row) throw Error("초기화 SQL을 실행하세요.");
-    return row.payload || initialRelease();
+  async function rpc(next: Data | null, revision: number | null) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      cache: "no-store",
+      body: JSON.stringify({
+        p_key: secret,
+        p_next: next,
+        p_revision: revision,
+      }),
+    });
+    if (!response.ok)
+      throw Error("자료실 저장소 응답 오류 (" + response.status + ")");
+    const result = await response.json();
+    if (result.conflict) throw Error("다른 변경이 있습니다. 새로고침하세요.");
+    return result.payload;
   }
-  const r = await fetch(url + "&revision=eq." + Number(write.version), {
-    method: "PATCH",
-    headers,
-    body: JSON.stringify({
-      revision: write.version + 1,
-      payload: { ...write, version: write.version + 1 },
-    }),
-  });
-  if (!r.ok) throw Error("저장 실패");
-  const row = (await r.json())[0];
-  if (!row) throw Error("다른 변경이 있습니다. 새로고침하세요.");
-  return row.payload;
+  if (write)
+    return rpc({ ...write, version: write.version + 1 }, write.version);
+  const data = await rpc(null, null);
+  if (data) return data;
+  // Only the first read initializes the private row. A concurrent read can win the race.
+  try {
+    return await rpc({ ...initialRelease(), version: 1 }, 0);
+  } catch (err) {
+    const after = await rpc(null, null);
+    if (after) return after;
+    throw err;
+  }
 }
 export async function handle(
   req: IncomingMessage & { body?: any },
@@ -81,7 +92,10 @@ export async function handle(
     res.end();
   };
   const local = !!dev,
-    base = dev?.url || env.SITE_URL?.replace(/\/$/, "") || "",
+    base =
+      dev?.url ||
+      env.SITE_URL?.replace(/\/$/, "") ||
+      "https://dot-class.vercel.app",
     key = dev?.key || env.SESSION_SECRET || "";
   const url = new URL(req.url!, "http://localhost"),
     op = url.searchParams.get("op");

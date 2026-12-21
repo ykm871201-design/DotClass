@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { handle } from "./api/site.ts";
+import { handle } from "./server/site.ts";
 const port = Number(process.env.PORT || 4173);
 const dev = {
   url: "http://127.0.0.1:" + port,
@@ -50,3 +50,4 @@ createServer(async (req, res) => {
       },
     );
 });
+
