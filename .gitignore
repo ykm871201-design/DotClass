@@ -1,0 +1,11 @@
+node_modules/
+dist/
+preview.html
+.env
+.env.*
+!.env.example
+.classroom.json*
+.vercel/
+*.log
+test-results/
+playwright-report/
